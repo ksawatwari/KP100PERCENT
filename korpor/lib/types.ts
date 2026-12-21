@@ -17,6 +17,8 @@ export interface Subject {
   order: number;
   maxScore: number; // คะแนนเต็มของวิชาใน ก.พ. e-Exam
   topics: Topic[]; // หมวดย่อยในวิชา
+  pass: { standard: number; master: number }; // เกณฑ์ผ่าน % (ต่ำกว่าปริญญาตรี-ปริญญาตรี / ปริญญาโท)
+  tip: string; // คำแนะนำสั้นๆ แสดงหน้าฝึกทำข้อสอบ
 }
 
 export interface Topic {
@@ -64,6 +66,7 @@ export interface ExamSet {
   durationMin: number;
   questionCount: number;
   status: SetStatus;
+  referenceIds?: ID[]; // อ้างอิง Reference.id
 }
 
 export interface Attempt {
@@ -75,4 +78,16 @@ export interface Attempt {
   total: number;
   startedAt: number; // epoch ms
   submittedAt: number;
+}
+
+/** แหล่งอ้างอิงที่ใช้ออกข้อสอบ แสดงที่หน้า /references */
+export interface Reference {
+  id: ID;
+  short: string; // ชื่อย่อ
+  title: string;
+  kind: 'กฎหมาย' | 'ข้อมูลการสอบ';
+  detail: string; // ฉบับที่ใช้ เล่ม/ตอน/วันที่
+  publisher: string;
+  note?: string;
+  url?: string; // หน้าแรกของเว็บต้นทาง
 }
