@@ -1,5 +1,6 @@
 import { subjects } from './subjects';
 import { sets } from './sets';
+import { references } from './references';
 import { questions as q1 } from './questions';
 import { questionsGG } from './questions-gg';
 import { questionsGG2 } from './questions-gg2';
@@ -18,4 +19,7 @@ export async function getSet(id: string): Promise<ExamSet | undefined> {
 }
 export async function getQuestionsBySet(setId: string): Promise<Question[]> {
   return questions.filter((q) => q.setId === setId).sort((a, b) => a.order - b.order);
+}
+export async function getReferences() {
+  return references;
 }
