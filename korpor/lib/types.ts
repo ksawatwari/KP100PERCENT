@@ -15,7 +15,23 @@ export interface Subject {
   description: string;
   glyph: string; // สัญลักษณ์สั้นๆ ใช้แสดงบนการ์ด
   order: number;
+  maxScore: number; // คะแนนเต็มของวิชาใน ก.พ. e-Exam
+  topics: Topic[]; // หมวดย่อยในวิชา
 }
+
+export interface Topic {
+  id: ID;
+  name: string;
+}
+
+/** แหล่งอ้างอิงของข้อสอบ (บังคับใส่สำหรับข้อที่มาจากกฎหมาย) */
+export interface Source {
+  title: string; // เช่น "พ.ร.บ.วิธีปฏิบัติราชการทางปกครอง พ.ศ. 2539"
+  section?: string; // เช่น "มาตรา 21"
+  url?: string;
+}
+
+export type QuestionStatus = 'draft' | 'reviewed'; // draft = ยังไม่ตรวจเฉลย
 
 export interface Choice {
   id: ID; // 'a' | 'b' | 'c' | 'd'
@@ -26,6 +42,10 @@ export interface Question {
   id: ID;
   setId: ID;
   order: number; // ลำดับข้อในชุด (เริ่มที่ 1)
+  topicId: ID; // อ้างอิง Subject.topics[].id
+  level: Level;
+  status: QuestionStatus;
+  source?: Source;
   text: string;
   choices: Choice[];
   answerId: ID; // อ้างอิง Choice.id
@@ -33,7 +53,7 @@ export interface Question {
 }
 
 export type SetStatus = 'published' | 'draft';
-export type Level = 'ง่าย' | 'ปานกลาง' | 'ยาก';
+export type Level = 'ง่าย' | 'ปานกลาง' | 'ยาก' | 'ฝันร้าย';
 
 export interface ExamSet {
   id: ID;
