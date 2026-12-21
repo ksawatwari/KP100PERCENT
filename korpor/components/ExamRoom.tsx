@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { ExamSet, Question } from '@/lib/types';
+import { references } from '@/lib/data/references';
 
 const TH = ['ก', 'ข', 'ค', 'ง', 'จ'];
 const mmss = (s: number) => `${String(Math.floor(Math.max(s, 0) / 60)).padStart(2, '0')}:${String(Math.max(s, 0) % 60).padStart(2, '0')}`;
@@ -10,14 +11,15 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [mode, setMode] = useState<'normal' | 'timed' | null>(null);
   const [left, setLeft] = useState(set.durationMin * 60);
 
   useEffect(() => {
-    if (submitted) return;
+    if (submitted || mode !== 'timed') return;
     const t = setInterval(() => setLeft((s) => s - 1), 1000);
     return () => clearInterval(t);
-  }, [submitted]);
-  useEffect(() => { if (left <= 0 && !submitted) setSubmitted(true); }, [left, submitted]);
+  }, [submitted, mode]);
+  useEffect(() => { if (mode === 'timed' && left <= 0 && !submitted) setSubmitted(true); }, [left, submitted, mode]);
 
   const q = questions[i];
   const answeredCount = Object.keys(answers).length;
@@ -33,6 +35,38 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
     if (window.confirm(`ตอบแล้ว ${answeredCount}/${questions.length} ข้อ ต้องการส่งคำตอบหรือไม่`)) setSubmitted(true);
   };
 
+  if (!mode) {
+    const used = references.filter((r) => set.referenceIds?.includes(r.id));
+    const options = [
+      { m: 'normal' as const, title: 'โหมดปกติ', body: 'ไม่จับเวลา ทำช้าๆ อ่านเฉลยและทำความเข้าใจได้เต็มที่', go: () => setMode('normal') },
+      { m: 'timed' as const, title: `โหมดจับเวลา ${set.durationMin} นาที`, body: 'เหมือนสนามจริง หมดเวลาแล้วระบบส่งคำตอบให้อัตโนมัติ', go: () => { setLeft(set.durationMin * 60); setMode('timed'); } },
+    ];
+    return (
+      <div className="bg-mist">
+        <div className="mx-auto max-w-3xl px-4 py-14">
+          <Link href="/practice" className="text-sm text-black/50 hover:text-brand">← กลับไปเลือกชุดข้อสอบ</Link>
+          <h1 className="mt-2 text-3xl font-bold">{set.title}</h1>
+          <p className="mt-2 text-black/60">{set.description}</p>
+          <p className="mt-1 text-sm text-black/50">{questions.length} ข้อ ระดับ{set.level}</p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            {options.map((o) => (
+              <button key={o.m} onClick={o.go}
+                className="rounded-3xl border-2 border-transparent bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-brand hover:shadow-lift">
+                <span className="text-lg font-semibold">{o.title}</span>
+                <span className="mt-2 block text-sm text-black/55">{o.body}</span>
+              </button>
+            ))}
+          </div>
+          {used.length > 0 && (
+            <p className="mt-8 text-sm text-black/50">
+              อ้างอิงจาก {used.map((r) => r.short).join(' และ ')} <Link href="/references" className="text-brand underline-offset-4 hover:underline">ดูแหล่งอ้างอิงทั้งหมด</Link>
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-mist">
       <div className="mx-auto max-w-6xl px-4 py-6">
@@ -42,8 +76,8 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
             <h1 className="text-xl font-bold md:text-2xl">{set.title}</h1>
           </div>
           <div className={`rounded-full px-4 py-2 text-sm font-semibold tabular-nums ${
-            left < 60 && !submitted ? 'bg-brand text-white' : 'bg-white text-ink shadow-sm'}`}>
-            เหลือเวลา {mmss(left)}
+            mode === 'timed' && left < 60 && !submitted ? 'bg-brand text-white' : 'bg-white text-ink shadow-sm'}`}>
+            {mode === 'timed' ? `เหลือเวลา ${mmss(left)}` : 'โหมดปกติ ไม่จับเวลา'}
           </div>
         </div>
 
@@ -53,7 +87,7 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
             <p className="text-3xl font-bold">{score} / {questions.length} คะแนน</p>
             <p className="mt-1 text-sm text-white/60">เลื่อนดูเฉลยและคำอธิบายได้ในแต่ละข้อ</p>
             <Link href="/#support" className="mt-3 inline-block text-sm text-rose-200 underline-offset-4 hover:underline">
-              ถ้าชุดนี้ช่วยได้ เลี้ยงกาแฟคนทำเว็บสักแก้ว
+              ถ้าชุดนี้ช่วยได้ เลี้ยงข้าวคนทำเว็บสักมื้อ
             </Link>
           </div>
         )}
