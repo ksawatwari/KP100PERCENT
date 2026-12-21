@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Hero from '@/components/Hero';
 import Reveal from '@/components/Reveal';
+import Donate from '@/components/Donate';
 import { getSubjects } from '@/lib/data';
 
 const features = [
@@ -28,7 +29,7 @@ export default async function Home() {
       <section className="bg-mist py-24">
         <div className="mx-auto max-w-6xl px-4">
           <Reveal><h2 className="text-3xl font-bold md:text-4xl">วิชาในภาค ก</h2></Reveal>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {subjects.map((s, i) => (
               <Reveal key={s.id} delay={i * 90}>
                 <Link href="/practice"
@@ -42,6 +43,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <Donate />
 
       <section className="bg-ink py-24 text-center text-white">
         <Reveal>
