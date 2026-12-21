@@ -1,18 +1,21 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Reveal from './Reveal';
+import BegCartoon from './BegCartoon';
 import { DONATE } from '@/lib/config';
 
-const tiers = [
-  { amount: 29, label: 'ชานมเย็นหนึ่งแก้ว' },
-  { amount: 59, label: 'กาแฟกับขนมปัง' },
-  { amount: 99, label: 'มื้อเที่ยงของคนทำเว็บ' },
-];
-
 export default function Donate() {
-  const [pick, setPick] = useState(1);
+  const [open, setOpen] = useState(false);
   const [missing, setMissing] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
+  }, [open]);
 
   const copy = async () => {
     try {
@@ -28,48 +31,53 @@ export default function Donate() {
         <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand/50 blur-[110px]" />
         <div aria-hidden className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-brand-deep/70 blur-[120px]" />
 
-        <div className="relative grid gap-10 p-8 md:grid-cols-[1.2fr_.8fr] md:p-14">
+        <div className="relative grid items-center gap-10 p-8 md:grid-cols-[1.2fr_.8fr] md:p-14">
           <div>
             <h2 className="bg-gradient-to-b from-white to-rose-200/80 bg-clip-text text-3xl font-bold leading-tight text-transparent md:text-5xl">
               ฟรีทุกข้อ ไม่มีกำแพงจ่ายเงิน
             </h2>
             <p className="mt-5 max-w-md font-light leading-relaxed text-white/70">
               เว็บนี้สร้างและเขียนข้อสอบโดยคนคนเดียว ถ้าชุดข้อสอบช่วยให้คุณเข้าใกล้เก้าอี้ราชการอีกก้าว
-              เลี้ยงกาแฟสักแก้วเป็นกำลังใจได้เลย ไม่โอนก็ไม่เป็นไร ทำข้อสอบต่อได้ทุกชุด
+              เลี้ยงข้าวสักมื้อเป็นกำลังใจได้เลย ตามกำลังศรัทธา ไม่โอนก็ไม่เป็นไร ทำข้อสอบต่อได้ทุกชุด
             </p>
-
-            <div className="mt-8 flex flex-wrap gap-3">
-              {tiers.map((t, i) => (
-                <button key={t.amount} onClick={() => setPick(i)} aria-pressed={pick === i}
-                  className={`rounded-2xl border px-5 py-3 text-left transition ${
-                    pick === i ? 'border-brand bg-brand/20 shadow-glow' : 'border-white/15 hover:border-white/40'}`}>
-                  <span className="block text-xl font-bold">฿{t.amount}</span>
-                  <span className="text-xs text-white/60">{t.label}</span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-4 text-sm text-white/50">สแกน QR แล้วใส่ ฿{tiers[pick].amount} หรือจำนวนที่สะดวกในแอปธนาคาร</p>
           </div>
 
-          <div className="justify-self-center text-center">
-            <div className="rounded-3xl bg-white p-4 shadow-glow">
-              {missing ? (
-                <div className="grid h-52 w-52 place-items-center rounded-2xl bg-mist p-4 text-sm text-black/50">
-                  วางรูป QR ไว้ที่<br />public/promptpay.png
-                </div>
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src="/promptpay.png" alt="QR PromptPay" width={208} height={208}
-                  className="h-52 w-52 rounded-2xl object-contain" onError={() => setMissing(true)} />
-              )}
+          <div className="flex flex-col items-center">
+            <div className="grid h-56 w-56 place-items-center rounded-full bg-white shadow-glow">
+              <BegCartoon className="h-48 w-48" />
             </div>
-            <p className="mt-4 text-sm text-white/70">{DONATE.accountName}</p>
-            <button onClick={copy} className="mt-1 text-sm text-rose-200 underline-offset-4 hover:underline">
-              {copied ? 'คัดลอกแล้ว' : `คัดลอกเลขพร้อมเพย์ ${DONATE.promptpayId}`}
+            <button onClick={() => setOpen(true)}
+              className="mt-6 rounded-full bg-gradient-to-r from-brand to-brand-deep px-10 py-3.5 text-lg font-semibold shadow-glow transition hover:-translate-y-1 hover:scale-[1.03] active:scale-100">
+              เลี้ยงข้าว
             </button>
+            <p className="mt-3 text-sm text-white/50">ตามกำลังศรัทธา</p>
           </div>
         </div>
       </Reveal>
+
+      {open && (
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label="เลี้ยงข้าวคนทำเว็บ">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center text-ink shadow-glow" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-xl font-bold">ขอบคุณที่เลี้ยงข้าวนะ</h3>
+            <p className="mt-1 text-sm text-black/55">สแกน QR แล้วใส่จำนวนตามกำลังศรัทธาในแอปธนาคาร</p>
+            <div className="mx-auto mt-4 grid h-56 w-56 place-items-center rounded-2xl border border-black/10 bg-mist">
+              {missing ? (
+                <span className="p-4 text-sm text-black/50">วางรูป QR ไว้ที่<br />public/promptpay.png</span>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src="/promptpay.png" alt="QR PromptPay" className="h-full w-full rounded-2xl object-contain" onError={() => setMissing(true)} />
+              )}
+            </div>
+            <p className="mt-4 text-sm font-medium">{DONATE.accountName}</p>
+            <button onClick={copy} className="mt-1 text-sm text-brand underline-offset-4 hover:underline">
+              {copied ? 'คัดลอกแล้ว' : `คัดลอกเลขพร้อมเพย์ ${DONATE.promptpayId}`}
+            </button>
+            <button onClick={() => setOpen(false)}
+              className="mt-5 w-full rounded-full border border-black/10 py-2.5 text-sm font-medium transition hover:bg-mist">ปิด</button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
