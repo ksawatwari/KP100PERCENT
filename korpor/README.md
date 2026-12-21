@@ -15,3 +15,10 @@ Next.js 14 (App Router) + Tailwind CSS + ฟอนต์ Anuphan
 
 ## เพิ่มข้อสอบ
 เพิ่มชุดใน `lib/data/sets.ts` (status: 'published') แล้วเพิ่มข้อใน `lib/data/questions.ts` โดยใช้ setId เดียวกัน
+
+## ปุ่มโดเนท
+แก้เลขพร้อมเพย์/ชื่อบัญชีที่ `lib/config.ts` และวางรูป QR ที่ `public/promptpay.png`
+
+## ข้อสอบจากกฎหมาย
+ใส่ฟิลด์ `source: { title, section }` ในแต่ละข้อ ระบบจะแสดง "อ้างอิง: ..." ใต้เฉลยให้อัตโนมัติ
+ข้อที่ยังไม่ได้ตรวจเฉลยให้ตั้ง `status: 'draft'` แล้วเปลี่ยนเป็น `'reviewed'` เมื่อตรวจแล้ว
