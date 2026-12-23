@@ -7,7 +7,7 @@ export default function Footer() {
         <span>KorPor เว็บฝึกทำข้อสอบ ก.พ. ภาค ก — ข้อสอบเป็นแบบฝึกหัด ไม่ใช่ข้อสอบจริง และไม่เกี่ยวข้องกับสำนักงาน ก.พ.</span>
         <span className="flex gap-5">
           <Link href="/references" className="hover:text-brand">แหล่งอ้างอิง</Link>
-          <Link href="/#support" className="font-medium text-brand hover:underline">เลี้ยงข้าวคนทำเว็บ</Link>
+          <Link href="/#support" className="font-medium text-brand hover:underline">เลี้ยงกาแฟคนทำเว็บ</Link>
         </span>
       </div>
     </footer>
