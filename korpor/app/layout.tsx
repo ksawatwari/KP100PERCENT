@@ -3,6 +3,8 @@ import { Anuphan } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import AuthProvider from '@/components/AuthProvider';
+import ResumeBar from '@/components/ResumeBar';
 
 const anuphan = Anuphan({
   subsets: ['thai', 'latin'],
@@ -20,9 +22,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="th" className={anuphan.variable}>
       <body className="font-sans">
-        <Navbar />
-        <main>{children}</main>
-        <Footer />
+        <AuthProvider>
+          <Navbar />
+          <main>{children}</main>
+          <Footer />
+          <ResumeBar />
+        </AuthProvider>
       </body>
     </html>
   );
