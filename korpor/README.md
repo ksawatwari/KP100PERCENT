@@ -22,3 +22,14 @@ Next.js 14 (App Router) + Tailwind CSS + ฟอนต์ Anuphan
 ## ข้อสอบจากกฎหมาย
 ใส่ฟิลด์ `source: { title, section }` ในแต่ละข้อ ระบบจะแสดง "อ้างอิง: ..." ใต้เฉลยให้อัตโนมัติ
 ข้อที่ยังไม่ได้ตรวจเฉลยให้ตั้ง `status: 'draft'` แล้วเปลี่ยนเป็น `'reviewed'` เมื่อตรวจแล้ว
+
+## ระบบจดจำความคืบหน้า
+- ข้อที่ทำค้าง คำตอบ ข้อที่เปิดอยู่ และเวลาที่เหลือ (โหมดจับเวลา) ถูกบันทึกใน localStorage ของเบราว์เซอร์ทุกครั้งที่เปลี่ยนแปลง ไม่ต้องล็อกอิน
+- มีแถบ "ทำต่อ" ลอยทุกหน้าเมื่อมีข้อสอบที่ทำค้าง
+
+## ตั้งค่า Firebase (ล็อกอิน Google + ซิงก์ข้ามเครื่อง) ทำทีหลังได้
+1. Firebase Console > สร้างโปรเจกต์ > Authentication > Sign-in method > เปิด Google
+2. Authentication > Settings > Authorized domains > เพิ่มโดเมน Vercel ของคุณ
+3. Firestore Database > สร้างฐานข้อมูล > แท็บ Rules > วางเนื้อหาจากไฟล์ `firestore.rules`
+4. Project settings > Add app (Web) > คัดลอกค่า config ไปใส่ใน Vercel > Settings > Environment Variables ตามชื่อใน `.env.example` แล้ว Redeploy
+ถ้ายังไม่ตั้งค่า ปุ่มเข้าสู่ระบบจะไม่แสดง และเว็บทำงานปกติแบบเก็บในเครื่อง
