@@ -1,31 +1,92 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { ExamSet, Question } from '@/lib/types';
 import { references } from '@/lib/data/references';
+import { buildFootnote } from '@/lib/citation';
+import { clearProgress, loadProgress, recordAttempt, saveProgress, type ExamProgress, type Mode } from '@/lib/progress';
+import * as cloud from '@/lib/cloud';
+import { useAuth } from './AuthProvider';
+import Footnote from './Footnote';
 
 const TH = ['ก', 'ข', 'ค', 'ง', 'จ'];
 const mmss = (s: number) => `${String(Math.floor(Math.max(s, 0) / 60)).padStart(2, '0')}:${String(Math.max(s, 0) % 60).padStart(2, '0')}`;
 
 export default function ExamRoom({ set, questions }: { set: ExamSet; questions: Question[] }) {
+  const { user } = useAuth();
+  const [ready, setReady] = useState(false);
+  const [mode, setMode] = useState<Mode | null>(null);
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [mode, setMode] = useState<'normal' | 'timed' | null>(null);
   const [left, setLeft] = useState(set.durationMin * 60);
+  const startedAt = useRef(Date.now());
+  const recorded = useRef(false);
 
+  const apply = useCallback((p: ExamProgress) => {
+    setMode(p.mode);
+    setI(Math.min(Math.max(p.i, 0), questions.length - 1));
+    setAnswers(p.answers || {});
+    setLeft(p.left);
+    setSubmitted(p.submitted);
+    startedAt.current = p.startedAt;
+    recorded.current = p.recorded;
+  }, [questions.length]);
+
+  // กู้คืนจากเครื่อง (ทำงานแม้ปิดแท็บหรือกดไปหน้าอื่นแล้วกลับมา)
   useEffect(() => {
-    if (submitted || mode !== 'timed') return;
+    const p = loadProgress(set.id);
+    if (p) apply(p);
+    setReady(true);
+  }, [set.id, apply]);
+
+  // เวลานับเฉพาะตอนอยู่ในหน้านี้ ออกไปแล้วเวลาหยุด และเหลือเท่าเดิมเมื่อกลับมา
+  useEffect(() => {
+    if (!ready || submitted || mode !== 'timed') return;
     const t = setInterval(() => setLeft((s) => s - 1), 1000);
     return () => clearInterval(t);
-  }, [submitted, mode]);
+  }, [ready, submitted, mode]);
   useEffect(() => { if (mode === 'timed' && left <= 0 && !submitted) setSubmitted(true); }, [left, submitted, mode]);
 
   const q = questions[i];
   const answeredCount = Object.keys(answers).length;
   const score = useMemo(() => questions.filter((x) => answers[x.id] === x.answerId).length, [answers, questions]);
+  const footnote = useMemo(() => buildFootnote(q, set, references), [q, set]);
 
-  // กดช้อยส์เดิมซ้ำ = เอาคำตอบออก
+  const snapshot = useCallback((): ExamProgress => ({
+    setId: set.id, mode: mode ?? 'normal', i, answers, left, submitted,
+    recorded: recorded.current, startedAt: startedAt.current, updatedAt: Date.now(),
+  }), [set.id, mode, i, answers, left, submitted]);
+
+  // บันทึกลงเครื่องทุกครั้งที่มีการเปลี่ยนแปลง
+  useEffect(() => { if (ready && mode) saveProgress(snapshot()); }, [ready, mode, snapshot]);
+
+  // ล็อกอินแล้ว: ดึงจากคลาวด์ (ถ้าใหม่กว่า) และส่งขึ้นคลาวด์แบบหน่วงเวลา
+  useEffect(() => {
+    if (!user || !ready) return;
+    let dead = false;
+    cloud.pullProgress(user.uid, set.id).then((r) => {
+      const local = loadProgress(set.id);
+      if (!dead && r && (!local || r.updatedAt > local.updatedAt)) apply(r);
+    }).catch(() => {});
+    return () => { dead = true; };
+  }, [user, ready, set.id, apply]);
+  useEffect(() => {
+    if (!user || !ready || !mode) return;
+    const t = setTimeout(() => cloud.pushProgress(user.uid, snapshot()).catch(() => {}), 1500);
+    return () => clearTimeout(t);
+  }, [user, ready, mode, i, answers, submitted]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ส่งข้อสอบแล้ว: บันทึกลงประวัติ (ครั้งเดียว)
+  useEffect(() => {
+    if (!submitted || recorded.current || !mode) return;
+    recorded.current = true;
+    const a = { id: `${set.id}-${Date.now()}`, setId: set.id, title: set.title, mode, answers, score, total: questions.length, startedAt: startedAt.current, submittedAt: Date.now() };
+    recordAttempt(a);
+    saveProgress({ ...snapshot(), recorded: true });
+    if (user) cloud.pushAttempt(user.uid, a).catch(() => {});
+  }, [submitted]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const pick = (cid: string) => {
     if (submitted) return;
     setAnswers((a) => { const n = { ...a }; if (n[q.id] === cid) delete n[q.id]; else n[q.id] = cid; return n; });
@@ -34,12 +95,21 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
   const submit = () => {
     if (window.confirm(`ตอบแล้ว ${answeredCount}/${questions.length} ข้อ ต้องการส่งคำตอบหรือไม่`)) setSubmitted(true);
   };
+  const restart = () => {
+    if (!submitted && !window.confirm('เริ่มใหม่จะล้างคำตอบและเวลาที่ทำไว้ ต้องการเริ่มใหม่หรือไม่')) return;
+    clearProgress(set.id);
+    if (user) cloud.deleteProgress(user.uid, set.id).catch(() => {});
+    recorded.current = false; startedAt.current = Date.now();
+    setMode(null); setI(0); setAnswers({}); setSubmitted(false); setLeft(set.durationMin * 60);
+  };
+
+  if (!ready) return <div className="min-h-[60vh] bg-mist" />;
 
   if (!mode) {
     const used = references.filter((r) => set.referenceIds?.includes(r.id));
     const options = [
-      { m: 'normal' as const, title: 'โหมดปกติ', body: 'ไม่จับเวลา ทำช้าๆ อ่านเฉลยและทำความเข้าใจได้เต็มที่', go: () => setMode('normal') },
-      { m: 'timed' as const, title: `โหมดจับเวลา ${set.durationMin} นาที`, body: 'เหมือนสนามจริง หมดเวลาแล้วระบบส่งคำตอบให้อัตโนมัติ', go: () => { setLeft(set.durationMin * 60); setMode('timed'); } },
+      { m: 'normal' as const, title: 'โหมดปกติ', body: 'ไม่จับเวลา ทำช้าๆ อ่านเฉลยและทำความเข้าใจได้เต็มที่' },
+      { m: 'timed' as const, title: `โหมดจับเวลา ${set.durationMin} นาที`, body: 'เหมือนสนามจริง หมดเวลาแล้วระบบส่งคำตอบให้อัตโนมัติ ออกจากหน้านี้เวลาจะหยุดนับ' },
     ];
     return (
       <div className="bg-mist">
@@ -50,16 +120,18 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
           <p className="mt-1 text-sm text-black/50">{questions.length} ข้อ ระดับ{set.level}</p>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {options.map((o) => (
-              <button key={o.m} onClick={o.go}
+              <button key={o.m} onClick={() => { startedAt.current = Date.now(); setLeft(set.durationMin * 60); setMode(o.m); }}
                 className="rounded-3xl border-2 border-transparent bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-brand hover:shadow-lift">
                 <span className="text-lg font-semibold">{o.title}</span>
                 <span className="mt-2 block text-sm text-black/55">{o.body}</span>
               </button>
             ))}
           </div>
+          <p className="mt-6 text-sm text-black/45">ระบบจดจำข้อที่ทำค้างและคำตอบไว้ให้ ออกจากหน้านี้แล้วกลับมาทำต่อได้</p>
           {used.length > 0 && (
-            <p className="mt-8 text-sm text-black/50">
-              อ้างอิงจาก {used.map((r) => r.short).join(' และ ')} <Link href="/references" className="text-brand underline-offset-4 hover:underline">ดูแหล่งอ้างอิงทั้งหมด</Link>
+            <p className="mt-4 text-sm text-black/50">
+              อ้างอิงจาก {used.map((r) => r.short).join(' และ ')}{' '}
+              <a href="/references" target="_blank" rel="noopener" className="text-brand underline-offset-4 hover:underline">ดูแหล่งอ้างอิงทั้งหมด</a>
             </p>
           )}
         </div>
@@ -72,12 +144,15 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
       <div className="mx-auto max-w-6xl px-4 py-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <Link href="/practice" className="text-sm text-black/50 hover:text-brand">← กลับไปเลือกชุดข้อสอบ</Link>
+            <Link href="/practice" className="text-sm text-black/50 hover:text-brand">← กลับไปเลือกชุดข้อสอบ (ความคืบหน้าถูกจดไว้)</Link>
             <h1 className="text-xl font-bold md:text-2xl">{set.title}</h1>
           </div>
-          <div className={`rounded-full px-4 py-2 text-sm font-semibold tabular-nums ${
-            mode === 'timed' && left < 60 && !submitted ? 'bg-brand text-white' : 'bg-white text-ink shadow-sm'}`}>
-            {mode === 'timed' ? `เหลือเวลา ${mmss(left)}` : 'โหมดปกติ ไม่จับเวลา'}
+          <div className="flex items-center gap-3">
+            <button onClick={restart} className="text-sm text-black/40 hover:text-brand">{submitted ? 'ทำชุดนี้ใหม่' : 'เริ่มใหม่'}</button>
+            <div className={`rounded-full px-4 py-2 text-sm font-semibold tabular-nums ${
+              mode === 'timed' && left < 60 && !submitted ? 'bg-brand text-white' : 'bg-white text-ink shadow-sm'}`}>
+              {mode === 'timed' ? `เหลือเวลา ${mmss(left)}` : 'โหมดปกติ ไม่จับเวลา'}
+            </div>
           </div>
         </div>
 
@@ -85,15 +160,14 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
           <div className="mb-5 rounded-2xl bg-ink p-5 text-white shadow-glow">
             <p className="text-sm text-white/60">ผลการทำข้อสอบ</p>
             <p className="text-3xl font-bold">{score} / {questions.length} คะแนน</p>
-            <p className="mt-1 text-sm text-white/60">เลื่อนดูเฉลยและคำอธิบายได้ในแต่ละข้อ</p>
-            <Link href="/#support" className="mt-3 inline-block text-sm text-rose-200 underline-offset-4 hover:underline">
+            <p className="mt-1 text-sm text-white/60">เลื่อนดูเฉลยและคำอธิบายได้ในแต่ละข้อ ตัวเลขเล็กท้ายคำอธิบายคือเชิงอรรถอ้างอิงตัวบท</p>
+            <a href="/#support" target="_blank" rel="noopener" className="mt-3 inline-block text-sm text-rose-200 underline-offset-4 hover:underline">
               ถ้าชุดนี้ช่วยได้ เลี้ยงกาแฟคนทำเว็บสักแก้ว
-            </Link>
+            </a>
           </div>
         )}
 
         <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
-          {/* โจทย์ + ช้อยส์ */}
           <section className="rounded-3xl bg-white p-6 shadow-sm md:p-8">
             <p className="text-sm font-medium text-brand">ข้อที่ {i + 1} จาก {questions.length}</p>
             <h2 className="mt-2 text-xl font-semibold leading-relaxed md:text-2xl">{q.text}</h2>
@@ -119,13 +193,9 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
             </div>
 
             {submitted && (
-              <p className="mt-5 rounded-2xl bg-mist p-4 text-sm leading-relaxed text-black/70">
+              <p className="relative mt-5 rounded-2xl bg-mist p-4 text-sm leading-relaxed text-black/70">
                 <b className="text-ink">เฉลย:</b> {q.explanation}
-                {q.source && (
-                  <span className="mt-2 block text-xs text-black/45">
-                    อ้างอิง: {q.source.title}{q.source.section ? ` ${q.source.section}` : ''}
-                  </span>
-                )}
+                {footnote && <Footnote lines={footnote} />}
               </p>
             )}
 
@@ -147,7 +217,6 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
             </div>
           </section>
 
-          {/* แถบข้อสอบด้านข้าง */}
           <aside className="h-fit rounded-3xl bg-white p-6 shadow-sm lg:sticky lg:top-24">
             <div className="mb-4 flex items-baseline justify-between">
               <h3 className="font-semibold">รายการข้อสอบ</h3>
