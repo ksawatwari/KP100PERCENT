@@ -1,4 +1,5 @@
 import { getReferences, getSets } from '@/lib/data';
+import { formatGazette } from '@/lib/citation';
 
 export const metadata = { title: 'แหล่งอ้างอิง — KorPor' };
 
@@ -24,6 +25,7 @@ export default async function ReferencesPage() {
                 <li key={r.id} className="rounded-3xl border border-black/5 bg-white p-6 shadow-sm">
                   <p className="font-semibold leading-relaxed">{r.title}</p>
                   <p className="mt-2 text-sm text-black/60">{r.detail}</p>
+                  {r.gazette && <p className="text-sm text-black/60">{formatGazette(r.gazette)}</p>}
                   <p className="text-sm text-black/60">ผู้จัดพิมพ์: {r.publisher}</p>
                   {r.note && <p className="mt-2 text-sm text-black/50">{r.note}</p>}
                   {usedIn.length > 0 && <p className="mt-2 text-sm text-black/50">ใช้ในชุด: {usedIn.map((s) => s.title).join(', ')}</p>}
