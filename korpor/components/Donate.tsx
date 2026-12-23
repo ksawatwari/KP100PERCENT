@@ -26,9 +26,9 @@ export default function Donate() {
 
   return (
     <section id="support" className="scroll-mt-20 bg-white px-4 py-24">
-      <Reveal dir="up" className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-ink text-white shadow-glow">
-        <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand/50 blur-[110px]" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-brand-deep/70 blur-[120px]" />
+      <Reveal dir="up" className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand via-brand-deep to-[#3b0510] text-white shadow-glow">
+        <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-white/15 blur-[110px]" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-black/40 blur-[120px]" />
 
         <div className="relative grid items-center gap-10 p-8 md:grid-cols-[1.2fr_.8fr] md:p-14">
           <div>
@@ -42,17 +42,16 @@ export default function Donate() {
           </div>
 
           <div className="flex flex-col items-center">
-            <div className="relative h-72 w-64 overflow-hidden rounded-[2rem] bg-gradient-to-b from-brand to-brand-deep shadow-glow ring-1 ring-white/15">
-              <div aria-hidden className="absolute -right-10 top-4 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/donate-portrait.webp" alt="ภาพวาดชายหนุ่มผมสีแดง" width={298} height={288}
-                className="absolute bottom-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2" />
-            </div>
+            {/* ภาพไม่มีกรอบ/พื้นหลัง วางบนการ์ดสีแดงโดยตรง ชายเสื้อไล่จางหายลงล่าง */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/donate-portrait.webp" alt="ภาพวาดชายหนุ่มผมสีแดง" width={830} height={800}
+              className="h-72 w-auto drop-shadow-[0_18px_30px_rgba(0,0,0,.35)]"
+              style={{ WebkitMaskImage: 'linear-gradient(to bottom, #000 70%, transparent)', maskImage: 'linear-gradient(to bottom, #000 70%, transparent)' }} />
             <button onClick={() => setOpen(true)}
-              className="mt-6 rounded-full bg-gradient-to-r from-brand to-brand-deep px-10 py-3.5 text-lg font-semibold shadow-glow transition hover:-translate-y-1 hover:scale-[1.03] active:scale-100">
+              className="relative -mt-5 rounded-full bg-white px-10 py-3.5 text-lg font-semibold text-brand shadow-lift transition hover:-translate-y-1 hover:scale-[1.03] active:scale-100">
               เลี้ยงกาแฟ
             </button>
-            <p className="mt-3 text-sm text-white/50">ตามกำลังศรัทธา</p>
+            <p className="mt-3 text-sm text-white/75">ตามกำลังศรัทธา</p>
           </div>
         </div>
       </Reveal>
