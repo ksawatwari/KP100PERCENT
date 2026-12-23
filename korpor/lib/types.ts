@@ -90,4 +90,7 @@ export interface Reference {
   publisher: string;
   note?: string;
   url?: string; // หน้าแรกของเว็บต้นทาง
+  unit?: 'มาตรา' | 'ข้อ'; // หน่วยของบทบัญญัติ (ค่าเริ่มต้น มาตรา)
+  amends?: ID; // ถ้าเป็นฉบับแก้ไข ให้ใส่ id ของฉบับหลัก
+  gazette?: { volume?: string; part?: string; date: string; pages?: string }; // ราชกิจจานุเบกษา
 }
