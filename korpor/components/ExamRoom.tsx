@@ -87,7 +87,7 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
             <p className="text-3xl font-bold">{score} / {questions.length} คะแนน</p>
             <p className="mt-1 text-sm text-white/60">เลื่อนดูเฉลยและคำอธิบายได้ในแต่ละข้อ</p>
             <Link href="/#support" className="mt-3 inline-block text-sm text-rose-200 underline-offset-4 hover:underline">
-              ถ้าชุดนี้ช่วยได้ เลี้ยงข้าวคนทำเว็บสักมื้อ
+              ถ้าชุดนี้ช่วยได้ เลี้ยงกาแฟคนทำเว็บสักแก้ว
             </Link>
           </div>
         )}
