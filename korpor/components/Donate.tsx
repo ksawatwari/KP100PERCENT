@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Reveal from './Reveal';
-import BegCartoon from './BegCartoon';
 import { DONATE } from '@/lib/config';
 
 export default function Donate() {
@@ -38,17 +37,20 @@ export default function Donate() {
             </h2>
             <p className="mt-5 max-w-md font-light leading-relaxed text-white/70">
               เว็บนี้สร้างและเขียนข้อสอบโดยคนคนเดียว ถ้าชุดข้อสอบช่วยให้คุณเข้าใกล้เก้าอี้ราชการอีกก้าว
-              เลี้ยงข้าวสักมื้อเป็นกำลังใจได้เลย ตามกำลังศรัทธา ไม่โอนก็ไม่เป็นไร ทำข้อสอบต่อได้ทุกชุด
+              เลี้ยงกาแฟสักแก้วเป็นกำลังใจได้เลย ตามกำลังศรัทธา ไม่โอนก็ไม่เป็นไร ทำข้อสอบต่อได้ทุกชุด
             </p>
           </div>
 
           <div className="flex flex-col items-center">
-            <div className="grid h-56 w-56 place-items-center rounded-full bg-white shadow-glow">
-              <BegCartoon className="h-48 w-48" />
+            <div className="relative h-72 w-64 overflow-hidden rounded-[2rem] bg-gradient-to-b from-brand to-brand-deep shadow-glow ring-1 ring-white/15">
+              <div aria-hidden className="absolute -right-10 top-4 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/donate-portrait.webp" alt="ภาพวาดชายหนุ่มผมสีแดง" width={298} height={288}
+                className="absolute bottom-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2" />
             </div>
             <button onClick={() => setOpen(true)}
               className="mt-6 rounded-full bg-gradient-to-r from-brand to-brand-deep px-10 py-3.5 text-lg font-semibold shadow-glow transition hover:-translate-y-1 hover:scale-[1.03] active:scale-100">
-              เลี้ยงข้าว
+              เลี้ยงกาแฟ
             </button>
             <p className="mt-3 text-sm text-white/50">ตามกำลังศรัทธา</p>
           </div>
@@ -57,9 +59,9 @@ export default function Donate() {
 
       {open && (
         <div className="fixed inset-0 z-[60] grid place-items-center bg-black/60 p-4 backdrop-blur-sm"
-          onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label="เลี้ยงข้าวคนทำเว็บ">
+          onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label="เลี้ยงกาแฟคนทำเว็บ">
           <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center text-ink shadow-glow" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-xl font-bold">ขอบคุณที่เลี้ยงข้าวนะ</h3>
+            <h3 className="text-xl font-bold">ขอบคุณที่เลี้ยงกาแฟนะ</h3>
             <p className="mt-1 text-sm text-black/55">สแกน QR แล้วใส่จำนวนตามกำลังศรัทธาในแอปธนาคาร</p>
             <div className="mx-auto mt-4 grid h-56 w-56 place-items-center rounded-2xl border border-black/10 bg-mist">
               {missing ? (
