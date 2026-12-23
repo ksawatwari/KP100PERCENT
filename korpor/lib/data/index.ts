@@ -5,9 +5,10 @@ import { questions as q1 } from './questions';
 import { questionsGG } from './questions-gg';
 import { questionsGG2 } from './questions-gg2';
 import { questionsProc } from './questions-proc';
+import { questionsTort } from './questions-tort';
 import type { ExamSet, Question, Subject } from '@/lib/types';
 
-const questions = [...q1, ...questionsGG, ...questionsGG2, ...questionsProc];
+const questions = [...q1, ...questionsGG, ...questionsGG2, ...questionsProc, ...questionsTort];
 
 export async function getSubjects(): Promise<Subject[]> {
   return [...subjects].sort((a, b) => a.order - b.order);
