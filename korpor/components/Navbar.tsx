@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import AuthButton from './AuthButton';
 
 const tabs = [
   { href: '/', label: 'หน้าแรก' },
@@ -41,10 +42,13 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <Link href="/practice"
-          className="hidden rounded-full bg-gradient-to-r from-brand to-brand-deep px-5 py-2 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 sm:block">
-          เริ่มฝึก
-        </Link>
+        <div className="flex items-center gap-2">
+          <AuthButton />
+          <Link href="/practice"
+            className="hidden rounded-full bg-gradient-to-r from-brand to-brand-deep px-5 py-2 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 sm:block">
+            เริ่มฝึก
+          </Link>
+        </div>
       </div>
     </header>
   );
