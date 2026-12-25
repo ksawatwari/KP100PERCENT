@@ -21,3 +21,10 @@ body { @apply bg-white text-ink antialiased; }
   .animate-float { animation: none; }
   html { scroll-behavior: auto; }
 }
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(10px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+.pop-in { animation: pop .22s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .pop-in { animation: none; } }
