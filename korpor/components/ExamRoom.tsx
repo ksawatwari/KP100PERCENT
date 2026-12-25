@@ -8,6 +8,7 @@ import { clearProgress, loadProgress, recordAttempt, saveProgress, type ExamProg
 import * as cloud from '@/lib/cloud';
 import { useAuth } from './AuthProvider';
 import Footnote from './Footnote';
+import ConfirmDialog from './ConfirmDialog';
 
 const TH = ['ก', 'ข', 'ค', 'ง', 'จ'];
 const mmss = (s: number) => `${String(Math.floor(Math.max(s, 0) / 60)).padStart(2, '0')}:${String(Math.max(s, 0) % 60).padStart(2, '0')}`;
@@ -20,6 +21,7 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const [left, setLeft] = useState(set.durationMin * 60);
+  const [confirm, setConfirm] = useState<'submit' | 'restart' | null>(null);
   const startedAt = useRef(Date.now());
   const recorded = useRef(false);
 
@@ -50,6 +52,7 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
 
   const q = questions[i];
   const answeredCount = Object.keys(answers).length;
+  const unanswered = questions.length - answeredCount;
   const score = useMemo(() => questions.filter((x) => answers[x.id] === x.answerId).length, [answers, questions]);
   const footnote = useMemo(() => buildFootnote(q, set, references), [q, set]);
 
@@ -92,16 +95,16 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
     setAnswers((a) => { const n = { ...a }; if (n[q.id] === cid) delete n[q.id]; else n[q.id] = cid; return n; });
   };
   const clear = () => setAnswers((a) => { const n = { ...a }; delete n[q.id]; return n; });
-  const submit = () => {
-    if (window.confirm(`ตอบแล้ว ${answeredCount}/${questions.length} ข้อ ต้องการส่งคำตอบหรือไม่`)) setSubmitted(true);
-  };
-  const restart = () => {
-    if (!submitted && !window.confirm('เริ่มใหม่จะล้างคำตอบและเวลาที่ทำไว้ ต้องการเริ่มใหม่หรือไม่')) return;
+  const doSubmit = () => { setConfirm(null); setSubmitted(true); };
+  const doRestart = () => {
+    setConfirm(null);
     clearProgress(set.id);
     if (user) cloud.deleteProgress(user.uid, set.id).catch(() => {});
     recorded.current = false; startedAt.current = Date.now();
     setMode(null); setI(0); setAnswers({}); setSubmitted(false); setLeft(set.durationMin * 60);
   };
+  const restart = () => (submitted ? doRestart() : setConfirm('restart'));
+  useEffect(() => { if (submitted) setConfirm(null); }, [submitted]);
 
   if (!ready) return <div className="min-h-[60vh] bg-mist" />;
 
@@ -240,7 +243,7 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
               <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-full border border-black/25" />ยังไม่ตอบ</span>
             </div>
             {!submitted && (
-              <button onClick={submit}
+              <button onClick={() => setConfirm('submit')}
                 className="mt-6 w-full rounded-full bg-gradient-to-r from-brand to-brand-deep py-3 font-semibold text-white shadow-lift transition hover:-translate-y-0.5">
                 ส่งคำตอบ
               </button>
@@ -248,6 +251,17 @@ export default function ExamRoom({ set, questions }: { set: ExamSet; questions: 
           </aside>
         </div>
       </div>
+      <ConfirmDialog open={confirm === 'submit'} title="ส่งคำตอบเลยไหม?" confirmLabel="ส่งคำตอบ" cancelLabel="กลับไปตรวจอีกครั้ง"
+        onConfirm={doSubmit} onCancel={() => setConfirm(null)}>
+        <p>ตอบแล้ว <b className="text-ink">{answeredCount}</b> จาก {questions.length} ข้อ</p>
+        {unanswered > 0 && <p className="mt-1 font-medium text-brand">ยังไม่ได้ตอบ {unanswered} ข้อ</p>}
+        {mode === 'timed' && <p className="mt-1">เหลือเวลา {mmss(left)}</p>}
+        <p className="mt-3 text-xs text-black/45">เมื่อส่งแล้วจะแก้คำตอบไม่ได้</p>
+      </ConfirmDialog>
+      <ConfirmDialog open={confirm === 'restart'} tone="danger" title="เริ่มใหม่ทั้งหมด?" confirmLabel="เริ่มใหม่" cancelLabel="ยกเลิก"
+        onConfirm={doRestart} onCancel={() => setConfirm(null)}>
+        <p>คำตอบและเวลาที่ทำไว้ในชุดนี้จะถูกล้าง</p>
+      </ConfirmDialog>
     </div>
   );
 }
