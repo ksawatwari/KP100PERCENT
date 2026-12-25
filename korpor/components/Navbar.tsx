@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import AuthButton from './AuthButton';
+import StartDialog from './StartDialog';
 
 const tabs = [
   { href: '/', label: 'หน้าแรก' },
@@ -13,6 +14,7 @@ const tabs = [
 export default function Navbar() {
   const path = usePathname();
   const [scrolled, setScrolled] = useState(false);
+  const [startOpen, setStartOpen] = useState(false);
 
   useEffect(() => {
     const f = () => setScrolled(window.scrollY > 8);
@@ -44,11 +46,12 @@ export default function Navbar() {
 
         <div className="flex items-center gap-2">
           <AuthButton />
-          <Link href="/practice"
+          <button onClick={() => setStartOpen(true)}
             className="hidden rounded-full bg-gradient-to-r from-brand to-brand-deep px-5 py-2 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 sm:block">
             เริ่มฝึก
-          </Link>
+          </button>
         </div>
+        <StartDialog open={startOpen} onClose={() => setStartOpen(false)} />
       </div>
     </header>
   );
